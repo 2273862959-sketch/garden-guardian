@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>田园守护 20关塔防</title>
+  <style>
+    :root {
+      --bg: #16241f;
+      --panel: #24352e;
+      --panel-2: #30453b;
+      --line: #517064;
+      --text: #f7fbf4;
+      --muted: #bdd0c1;
+      --gold: #ffd25e;
+      --red: #ff6b5f;
+      --green: #6fe08d;
+      --blue: #71c8ff;
+      --soil: #8b6741;
+      --path: #c19b61;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 210, 94, .18), transparent 23rem),
+        radial-gradient(circle at 82% 18%, rgba(113, 200, 255, .18), transparent 27rem),
+        radial-gradient(circle at 50% 100%, rgba(111, 224, 141, .13), transparent 26rem),
+        linear-gradient(135deg, #10201c 0%, #213b31 50%, #14231f 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.7), transparent 72%);
+    }
+
+    button, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) minmax(620px, 1fr);
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .sidebar, .rightbar, .modal-box {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025)),
+        color-mix(in srgb, var(--panel) 92%, black);
+      border: 1px solid rgba(255, 255, 255, .14);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255,255,255,.08);
+      border-radius: 8px;
+    }
+
+    .sidebar {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .pill {
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: linear-gradient(180deg, #435f4e, var(--panel-2));
+      border-radius: 999px;
+      padding: 4px 9px;
+      color: var(--gold);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      min-height: 58px;
+      padding: 9px;
+      background: rgba(255,255,255,.055);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 7px;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .stat strong {
+      font-size: 21px;
+      line-height: 1;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .level-btn {
+      min-height: 42px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 7px;
+      background: linear-gradient(180deg, #334b3f, #26392f);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      gap: 1px;
+      padding: 3px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+
+    .level-btn:hover, .level-btn.active { outline: 2px solid var(--gold); }
+    .level-btn.locked { opacity: .42; cursor: not-allowed; }
+    .level-btn b { font-size: 15px; }
+    .level-btn small { color: var(--gold); line-height: 1; }
+
+    .tower-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .tower-card {
+      display: grid;
+      grid-template-columns: 46px 1fr auto;
+      gap: 9px;
+      align-items: center;
+      min-height: 64px;
+      border: 1px solid rgba(255,255,255,.11);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.035));
+      border-radius: 7px;
+      padding: 8px;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+
+    .tower-card.selected { outline: 2px solid var(--gold); background: rgba(255,210,94,.14); }
+    .tower-card.disabled { opacity: .5; cursor: not-allowed; }
+
+    .crop-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(0,0,0,.18);
+      font-size: 25px;
+    }
+
+    .tower-name { font-weight: 800; font-size: 15px; }
+    .tower-desc { color: var(--muted); font-size: 12px; line-height: 1.25; margin-top: 2px; }
+    .tower-cost { color: var(--gold); font-weight: 900; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .btn {
+      min-height: 42px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: linear-gradient(180deg, #4c6a5a, #344e42);
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 800;
+      padding: 8px 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 16px rgba(0,0,0,.12);
+    }
+
+    .btn:hover { filter: brightness(1.08); }
+    .btn.primary { background: linear-gradient(180deg, #ffd66d, #d99b37); color: #20160a; }
+    .btn.danger { background: linear-gradient(180deg, #a85252, #7e3636); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .game-area {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto minmax(420px, 1fr) auto;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035)),
+        rgba(36, 53, 46, .88);
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    }
+
+    .level-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .level-title strong { font-size: 20px; white-space: nowrap; }
+    .level-title span {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-item {
+      min-width: 76px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.08);
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .hud-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .board-wrap {
+      position: relative;
+      min-height: 420px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 8px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(255,255,255,.035) 1px, transparent 1px),
+        #4f8a56;
+      background-size: 48px 48px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.25), 0 0 0 3px rgba(255,210,94,.08);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 560px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      padding: 9px 13px;
+      color: #1b1305;
+      background: var(--gold);
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.25);
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+      max-width: min(90%, 520px);
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .footer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      color: var(--muted);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03)),
+        rgba(36, 53, 46, .78);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .mobile-actionbar {
+      display: none;
+    }
+
+    .selected-info {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(4, 8, 7, .68);
+      z-index: 20;
+      padding: 18px;
+    }
+
+    .modal.show { display: grid; }
+
+    .modal-box {
+      width: min(520px, 100%);
+      padding: 18px;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    .modal-box p {
+      color: var(--muted);
+      margin: 8px 0 14px;
+      line-height: 1.5;
+    }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .reward-grid div {
+      padding: 12px;
+      background: rgba(255,255,255,.06);
+      border-radius: 7px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .reward-grid strong { display: block; font-size: 22px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { max-height: none; }
+      .tower-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      canvas { min-height: 520px; }
+    }
+
+    @media (max-width: 620px) {
+      body { background-attachment: fixed; }
+      .app {
+        padding: 8px;
+        gap: 8px;
+        min-height: auto;
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      }
+      .game-area {
+        order: 1;
+        grid-template-rows: auto minmax(260px, auto) auto;
+        gap: 8px;
+      }
+      .sidebar {
+        order: 2;
+        padding: 10px;
+        gap: 10px;
+      }
+      .brand { align-items: center; }
+      h1 { font-size: 22px; }
+      .subtitle { display: none; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { min-height: 48px; padding: 7px; }
+      .stat strong { font-size: 18px; }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        padding: 9px;
+      }
+      .footer { grid-template-columns: 1fr; flex-direction: column; align-items: stretch; }
+      .hud { justify-content: stretch; }
+      .hud-item {
+        flex: 1 1 calc(25% - 6px);
+        min-width: 0;
+        padding: 5px 4px;
+      }
+      .level-title { justify-content: space-between; }
+      .level-title strong { font-size: 18px; }
+      .level-title span { font-size: 13px; }
+      .tower-list {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scroll-snap-type: x proximity;
+      }
+      .tower-card {
+        min-width: 178px;
+        grid-template-columns: 38px 1fr auto;
+        min-height: 58px;
+        scroll-snap-align: start;
+      }
+      .crop-icon { width: 36px; height: 36px; font-size: 21px; }
+      .tower-name { font-size: 14px; }
+      .tower-desc { font-size: 11px; }
+      .levels {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .level-btn {
+        min-width: 48px;
+        min-height: 46px;
+      }
+      .board-wrap { min-height: 0; border-radius: 7px; }
+      canvas {
+        min-height: 0;
+        height: auto;
+        aspect-ratio: 15 / 10;
+      }
+      .footer { display: block; }
+      .footer .controls { margin-top: 8px; }
+      .sidebar > .controls { display: none; }
+      .mobile-actionbar {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        z-index: 15;
+        display: grid;
+        grid-template-columns: 1.15fr .85fr .85fr .85fr;
+        gap: 7px;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(255,255,255,.16);
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)),
+          rgba(26, 40, 34, .94);
+        box-shadow: 0 16px 36px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.12);
+        backdrop-filter: blur(10px);
+      }
+      .mobile-actionbar .btn {
+        min-height: 48px;
+        padding: 7px 5px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .hud-item small { font-size: 10px; }
+      .hud-item { font-size: 13px; }
+      .mobile-actionbar { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <h1>田园守护</h1>
+          <div class="subtitle">20关原创作物塔防，守住中央萝卜田。</div>
+        </div>
+        <div class="pill" id="totalStars">★ 0</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span>已解锁</span><strong id="unlockedText">1/20</strong></div>
+        <div class="stat"><span>最高星级</span><strong id="starText">0</strong></div>
+      </div>
+
+      <div class="section-title"><span>关卡</span><span id="chapterText">春田</span></div>
+      <div class="levels" id="levels"></div>
+
+      <div class="section-title"><span>作物塔</span><span>点击地块种植</span></div>
+      <div class="tower-list" id="towerList"></div>
+
+      <div class="controls">
+        <button class="btn primary" id="startBtn">开始波次</button>
+        <button class="btn" id="speedBtn">速度 x1</button>
+        <button class="btn" id="pauseBtn">暂停</button>
+        <button class="btn danger" id="restartBtn">重开</button>
+      </div>
+    </aside>
+
+    <section class="game-area">
+      <div class="topbar">
+        <div class="level-title">
+          <strong id="levelName">第1关</strong>
+          <span id="levelDesc">小路初醒</span>
+        </div>
+        <div class="hud">
+          <div class="hud-item"><small>阳光</small><span id="coins">180</span></div>
+          <div class="hud-item"><small>萝卜</small><span id="lives">10</span></div>
+          <div class="hud-item"><small>波次</small><span id="wave">0/4</span></div>
+          <div class="hud-item"><small>怪物</small><span id="enemyCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="game" width="960" height="640" aria-label="田园守护游戏画布"></canvas>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <div class="footer">
+        <div>
+          当前选择：<span class="selected-info" id="selectedInfo">向日葵豆</span>。点空地种植；点已有作物可升级或铲除。怪物碰到萝卜会扣生命。
+        </div>
+        <div class="controls">
+          <button class="btn" id="upgradeBtn">升级</button>
+          <button class="btn danger" id="sellBtn">铲除</button>
+        </div>
+      </div>
+
+      <div class="mobile-actionbar" aria-label="手机快捷操作">
+        <button class="btn primary" id="mobileStartBtn">开始</button>
+        <button class="btn" id="mobileSpeedBtn">x1</button>
+        <button class="btn" id="mobilePauseBtn">暂停</button>
+        <button class="btn danger" id="mobileRestartBtn">重开</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="resultModal">
+    <div class="modal-box">
+      <h2 id="resultTitle">通关</h2>
+      <p id="resultText"></p>
+      <div class="reward-grid">
+        <div><small>星级</small><strong id="resultStars">★★★</strong></div>
+        <div><small>剩余萝卜</small><strong id="resultLives">10</strong></div>
+        <div><small>奖励阳光</small><strong id="resultBonus">0</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="closeModalBtn">继续布阵</button>
+        <button class="btn primary" id="nextLevelBtn">下一关</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const grid = { cols: 15, rows: 10, cell: 64 };
+    const saveKey = "garden-guardian-save-v1";
+
+    const towerTypes = [
+      { id: "sunbean", name: "向日葵豆", icon: "🌻", cost: 70, range: 150, damage: 18, rate: .72, color: "#ffd25e", desc: "均衡单体，升级便宜。" },
+      { id: "pepper", name: "辣椒炮", icon: "🌶", cost: 95, range: 125, damage: 24, rate: .96, splash: 58, color: "#ff6b5f", desc: "范围爆裂，克制成群。" },
+      { id: "lotus", name: "冰莲", icon: "🪷", cost: 85, range: 135, damage: 10, rate: .9, slow: .45, slowTime: 1.6, color: "#71c8ff", desc: "减速控制，伤害较低。" },
+      { id: "corn", name: "玉米投手", icon: "🌽", cost: 120, range: 190, damage: 34, rate: 1.25, armorPierce: .45, color: "#f6b84f", desc: "远射破甲，适合后排。" },
+      { id: "grape", name: "葡萄电藤", icon: "🍇", cost: 145, range: 130, damage: 22, rate: .82, chain: 3, color: "#b996ff", desc: "连锁弹射，后期解锁。" }
+    ];
+
+    const monsterTypes = {
+      sprout: { name: "草团", color: "#79d77e", hp: 42, speed: 44, reward: 8, radius: 15, armor: 0 },
+      beetle: { name: "壳甲虫", color: "#9b7552", hp: 74, speed: 34, reward: 11, radius: 17, armor: .24 },
+      runner: { name: "飞奔菇", color: "#f08164", hp: 52, speed: 72, reward: 10, radius: 14, armor: 0 },
+      slime: { name: "露珠泥", color: "#77c7e8", hp: 96, speed: 38, reward: 13, radius: 18, armor: .08, regen: 2 },
+      brute: { name: "南瓜头", color: "#e99a3f", hp: 180, speed: 30, reward: 18, radius: 22, armor: .16 },
+      moth: { name: "夜蛾", color: "#d9c8ff", hp: 82, speed: 62, reward: 14, radius: 16, armor: 0, dodge: .16 },
+      boss: { name: "藤蔓领主", color: "#5ec279", hp: 520, speed: 24, reward: 60, radius: 28, armor: .22, regen: 4 }
+    };
+
+    const pathShapes = [
+      [[0,1],[3,1],[3,4],[7,4],[7,2],[11,2],[11,7],[14,7]],
+      [[0,7],[2,7],[2,2],[5,2],[5,6],[9,6],[9,3],[14,3]],
+      [[0,4],[4,4],[4,1],[8,1],[8,8],[12,8],[12,5],[14,5]],
+      [[0,2],[2,2],[2,7],[6,7],[6,3],[10,3],[10,6],[14,6]],
+      [[0,8],[4,8],[4,5],[2,5],[2,2],[8,2],[8,5],[12,5],[12,1],[14,1]]
+    ];
+
+    const chapters = ["春田", "溪畔", "沙圃", "夜棚", "丰收"];
+    const levelNames = [
+      "小路初醒", "豆荚练习", "溪边脚印", "甲虫硬壳", "岔路风铃",
+      "露水来袭", "快跑蘑菇", "辣椒试炼", "沙地回环", "重壳巡游",
+      "月光菜畦", "夜蛾低飞", "藤影伏击", "双线压力", "冷雾花园",
+      "玉米长射", "葡萄电网", "南瓜围攻", "全员混战", "藤蔓终章"
+    ];
+
+    const levels = Array.from({ length: 20 }, (_, i) => {
+      const n = i + 1;
+      const shape = pathShapes[i % pathShapes.length];
+      const waves = 4 + Math.floor(i / 3);
+      const enemies = ["sprout"];
+      if (n >= 3) enemies.push("runner");
+      if (n >= 4) enemies.push("beetle");
+      if (n >= 7) enemies.push("slime");
+      if (n >= 12) enemies.push("moth");
+      if (n >= 15) enemies.push("brute");
+      return {
+        id: n,
+        name: levelNames[i],
+        chapter: chapters[Math.floor(i / 4)],
+        startCoins: 170 + i * 12,
+        lives: Math.max(6, 12 - Math.floor(i / 4)),
+        path: shape.map(([x, y]) => ({ x: x * grid.cell + grid.cell / 2, y: y * grid.cell + grid.cell / 2 })),
+        towerUnlock: n >= 17 ? 5 : n >= 12 ? 4 : n >= 7 ? 3 : n >= 3 ? 2 : 1,
+        waves: Array.from({ length: waves }, (_, w) => ({
+          count: 8 + w * 3 + Math.floor(i * .9),
+          interval: Math.max(.32, .88 - i * .018 - w * .035),
+          types: n === 20 && w === waves - 1 ? ["boss", "brute", "moth"] : enemies,
+          hpScale: 1 + i * .12 + w * .08,
+          speedScale: 1 + i * .012
+        }))
+      };
+    });
+
+    let save = loadSave();
+    let state;
+    let lastTime = performance.now();
+    let selectedTowerId = "sunbean";
+    let selectedPlaced = null;
+    let mouse = { x: 0, y: 0 };
+    let toastTimer = 0;
+
+    const el = {
+      levels: document.getElementById("levels"),
+      towerList: document.getElementById("towerList"),
+      totalStars: document.getElementById("totalStars"),
+      unlockedText: document.getElementById("unlockedText"),
+      starText: document.getElementById("starText"),
+      chapterText: document.getElementById("chapterText"),
+      levelName: document.getElementById("levelName"),
+      levelDesc: document.getElementById("levelDesc"),
+      coins: document.getElementById("coins"),
+      lives: document.getElementById("lives"),
+      wave: document.getElementById("wave"),
+      enemyCount: document.getElementById("enemyCount"),
+      selectedInfo: document.getElementById("selectedInfo"),
+      startBtn: document.getElementById("startBtn"),
+      speedBtn: document.getElementById("speedBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      mobileStartBtn: document.getElementById("mobileStartBtn"),
+      mobileSpeedBtn: document.getElementById("mobileSpeedBtn"),
+      mobilePauseBtn: document.getElementById("mobilePauseBtn"),
+      mobileRestartBtn: document.getElementById("mobileRestartBtn"),
+      upgradeBtn: document.getElementById("upgradeBtn"),
+      sellBtn: document.getElementById("sellBtn"),
+      toast: document.getElementById("toast"),
+      modal: document.getElementById("resultModal"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultText: document.getElementById("resultText"),
+      resultStars: document.getElementById("resultStars"),
+      resultLives: document.getElementById("resultLives"),
+      resultBonus: document.getElementById("resultBonus"),
+      closeModalBtn: document.getElementById("closeModalBtn"),
+      nextLevelBtn: document.getElementById("nextLevelBtn")
+    };
+
+    function loadSave() {
+      try {
+        return { unlocked: 1, stars: {}, ...(JSON.parse(localStorage.getItem(saveKey)) || {}) };
+      } catch {
+        return { unlocked: 1, stars: {} };
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(saveKey, JSON.stringify(save));
+    }
+
+    function newGame(levelIndex = 0) {
+      const level = levels[levelIndex];
+      state = {
+        levelIndex,
+        coins: level.startCoins,
+        lives: level.lives,
+        waveIndex: 0,
+        spawning: false,
+        spawnTimer: 0,
+        spawnLeft: 0,
+        spawnWave: null,
+        towers: [],
+        enemies: [],
+        projectiles: [],
+        particles: [],
+        running: true,
+        speed: 1,
+        ended: false
+      };
+      selectedPlaced = null;
+      selectedTowerId = towerTypes[0].id;
+      el.modal.classList.remove("show");
+      renderSidebar();
+      updateHud();
+      showToast(`第${level.id}关：${level.name}`);
+    }
+
+    function renderSidebar() {
+      const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
+      el.totalStars.textContent = `★ ${totalStars}`;
+      el.unlockedText.textContent = `${save.unlocked}/20`;
+      el.starText.textContent = String(Math.max(0, ...Object.values(save.stars)));
+      el.chapterText.textContent = levels[state.levelIndex].chapter;
+
+      el.levels.innerHTML = "";
+      levels.forEach((level, i) => {
+        const btn = document.createElement("button");
+        btn.className = `level-btn ${i === state.levelIndex ? "active" : ""} ${level.id > save.unlocked ? "locked" : ""}`;
+        btn.innerHTML = `<b>${level.id}</b><small>${"★".repeat(save.stars[level.id] || 0) || "未通"}</small>`;
+        btn.title = level.name;
+        btn.addEventListener("click", () => {
+          if (level.id > save.unlocked) return showToast("先通关前面的田垄");
+          newGame(i);
+        });
+        el.levels.appendChild(btn);
+      });
+
+      const unlock = levels[state.levelIndex].towerUnlock;
+      el.towerList.innerHTML = "";
+      towerTypes.forEach((tower, i) => {
+        const locked = i >= unlock;
+        const card = document.createElement("button");
+        card.className = `tower-card ${tower.id === selectedTowerId ? "selected" : ""} ${locked ? "disabled" : ""}`;
+        card.innerHTML = `
+          <div class="crop-icon">${tower.icon}</div>
+          <div><div class="tower-name">${tower.name}</div><div class="tower-desc">${locked ? `第${unlockTextFor(i)}关解锁` : tower.desc}</div></div>
+          <div class="tower-cost">${tower.cost}</div>`;
+        card.addEventListener("click", () => {
+          if (locked) return showToast(`${tower.name}还没解锁`);
+          selectedTowerId = tower.id;
+          selectedPlaced = null;
+          renderSidebar();
+          updateHud();
+        });
+        el.towerList.appendChild(card);
+      });
+    }
+
+    function unlockTextFor(index) {
+      return [1, 3, 7, 12, 17][index];
+    }
+
+    function updateHud() {
+      const level = levels[state.levelIndex];
+      el.levelName.textContent = `第${level.id}关`;
+      el.levelDesc.textContent = `${level.chapter} · ${level.name}`;
+      el.coins.textContent = Math.floor(state.coins);
+      el.lives.textContent = state.lives;
+      el.wave.textContent = `${Math.min(state.waveIndex, level.waves.length)}/${level.waves.length}`;
+      el.enemyCount.textContent = state.enemies.length + (state.spawnLeft || 0);
+      el.speedBtn.textContent = `速度 x${state.speed}`;
+      el.pauseBtn.textContent = state.running ? "暂停" : "继续";
+      el.startBtn.disabled = state.spawning || state.waveIndex >= level.waves.length || state.ended;
+      el.mobileSpeedBtn.textContent = `x${state.speed}`;
+      el.mobilePauseBtn.textContent = state.running ? "暂停" : "继续";
+      el.mobileStartBtn.disabled = el.startBtn.disabled;
+      el.mobileStartBtn.textContent = state.spawning ? "出怪中" : state.waveIndex >= level.waves.length ? "清场" : "开始";
+      if (selectedPlaced) {
+        const type = towerTypes.find(t => t.id === selectedPlaced.type);
+        el.selectedInfo.textContent = `${type.name} Lv.${selectedPlaced.level}`;
+        el.upgradeBtn.disabled = selectedPlaced.level >= 3 || state.coins < upgradeCost(selectedPlaced);
+        el.upgradeBtn.textContent = selectedPlaced.level >= 3 ? "满级" : `升级 ${upgradeCost(selectedPlaced)}`;
+        el.sellBtn.disabled = false;
+      } else {
+        const type = towerTypes.find(t => t.id === selectedTowerId);
+        el.selectedInfo.textContent = `${type.name} ${type.cost}阳光`;
+        el.upgradeBtn.disabled = true;
+        el.upgradeBtn.textContent = "升级";
+        el.sellBtn.disabled = true;
+      }
+      renderSidebarSelectionOnly();
+    }
+
+    function renderSidebarSelectionOnly() {
+      [...el.towerList.children].forEach((node, i) => {
+        node.classList.toggle("selected", towerTypes[i].id === selectedTowerId && !selectedPlaced);
+      });
+    }
+
+    function startWave() {
+      const level = levels[state.levelIndex];
+      if (state.spawning || state.waveIndex >= level.waves.length) return;
+      state.spawnWave = level.waves[state.waveIndex];
+      state.spawnLeft = state.spawnWave.count;
+      state.spawnTimer = .2;
+      state.spawning = true;
+      state.waveIndex += 1;
+      showToast(`第${state.waveIndex}波来了`);
+      updateHud();
+    }
+
+    function spawnEnemy() {
+      const wave = state.spawnWave;
+      const id = wave.types[Math.floor(Math.random() * wave.types.length)];
+      const base = monsterTypes[id];
+      const level = levels[state.levelIndex];
+      state.enemies.push({
+        id,
+        name: base.name,
+        x: level.path[0].x,
+        y: level.path[0].y,
+        waypoint: 1,
+        hp: base.hp * wave.hpScale,
+        maxHp: base.hp * wave.hpScale,
+        speed: base.speed * wave.speedScale,
+        reward: Math.round(base.reward * wave.hpScale),
+        radius: base.radius,
+        armor: base.armor,
+        color: base.color,
+        regen: base.regen || 0,
+        dodge: base.dodge || 0,
+        slow: 1,
+        slowUntil: 0,
+        progress: 0
+      });
+    }
+
+    function tick(dt) {
+      if (!state.running || state.ended) return;
+      dt *= state.speed;
+
+      if (state.spawning) {
+        state.spawnTimer -= dt;
+        while (state.spawnTimer <= 0 && state.spawnLeft > 0) {
+          spawnEnemy();
+          state.spawnLeft -= 1;
+          state.spawnTimer += state.spawnWave.interval;
+        }
+        if (state.spawnLeft <= 0) state.spawning = false;
+      }
+
+      updateEnemies(dt);
+      updateTowers(dt);
+      updateProjectiles(dt);
+      updateParticles(dt);
+      checkEnd();
+    }
+
+    function updateEnemies(dt) {
+      const level = levels[state.levelIndex];
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        if (e.regen) e.hp = Math.min(e.maxHp, e.hp + e.regen * dt);
+        e.slow = performance.now() < e.slowUntil ? e.slow : 1;
+        const target = level.path[e.waypoint];
+        const dx = target.x - e.x;
+        const dy = target.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        const step = e.speed * e.slow * dt;
+        if (dist <= step) {
+          e.x = target.x;
+          e.y = target.y;
+          e.waypoint += 1;
+          if (e.waypoint >= level.path.length) {
+            state.enemies.splice(i, 1);
+            state.lives -= e.id === "boss" ? 3 : 1;
+            pulse(e.x, e.y, "#ff6b5f", 12);
+            if (state.lives <= 0) lose();
+          }
+        } else {
+          e.x += dx / dist * step;
+          e.y += dy / dist * step;
+        }
+        e.progress = e.waypoint + dist / 1000;
+      }
+    }
+
+    function updateTowers(dt) {
+      for (const tower of state.towers) {
+        tower.cooldown -= dt;
+        if (tower.cooldown > 0) continue;
+        const type = towerTypes.find(t => t.id === tower.type);
+        const stats = towerStats(type, tower.level);
+        const target = findTarget(tower, stats.range);
+        if (!target) continue;
+        tower.cooldown = stats.rate;
+        const angle = Math.atan2(target.y - tower.y, target.x - tower.x);
+        tower.angle = angle;
+        state.projectiles.push({
+          x: tower.x,
+          y: tower.y,
+          target,
+          speed: type.id === "corn" ? 420 : 520,
+          damage: stats.damage,
+          splash: stats.splash,
+          slow: stats.slow,
+          slowTime: stats.slowTime,
+          chain: stats.chain,
+          armorPierce: stats.armorPierce,
+          color: type.color,
+          from: type.id
+        });
+      }
+    }
+
+    function findTarget(tower, range) {
+      let best = null;
+      let bestScore = -Infinity;
+      for (const e of state.enemies) {
+        const d = Math.hypot(e.x - tower.x, e.y - tower.y);
+        if (d <= range) {
+          const score = e.waypoint * 1000 - d;
+          if (score > bestScore) {
+            bestScore = score;
+            best = e;
+          }
+        }
+      }
+      return best;
+    }
+
+    function updateProjectiles(dt) {
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        if (!state.enemies.includes(p.target)) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+        const dx = p.target.x - p.x;
+        const dy = p.target.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        const step = p.speed * dt;
+        if (dist <= step) {
+          hitEnemy(p.target, p);
+          state.projectiles.splice(i, 1);
+        } else {
+          p.x += dx / dist * step;
+          p.y += dy / dist * step;
+        }
+      }
+    }
+
+    function hitEnemy(enemy, projectile) {
+      if (enemy.dodge && Math.random() < enemy.dodge) {
+        floatText(enemy.x, enemy.y, "闪避", "#fff");
+        return;
+      }
+      if (projectile.splash) {
+        for (const e of [...state.enemies]) {
+          if (Math.hypot(e.x - enemy.x, e.y - enemy.y) <= projectile.splash) applyDamage(e, projectile);
+        }
+        pulse(enemy.x, enemy.y, projectile.color, projectile.splash);
+      } else if (projectile.chain) {
+        let pool = [...state.enemies].sort((a, b) => Math.hypot(a.x - enemy.x, a.y - enemy.y) - Math.hypot(b.x - enemy.x, b.y - enemy.y));
+        pool.slice(0, projectile.chain).forEach((e, idx) => applyDamage(e, { ...projectile, damage: projectile.damage * (1 - idx * .18) }));
+        pulse(enemy.x, enemy.y, projectile.color, 42);
+      } else {
+        applyDamage(enemy, projectile);
+        pulse(enemy.x, enemy.y, projectile.color, 18);
+      }
+    }
+
+    function applyDamage(enemy, projectile) {
+      if (projectile.slow) {
+        enemy.slow = projectile.slow;
+        enemy.slowUntil = performance.now() + projectile.slowTime * 1000;
+      }
+      const armor = Math.max(0, enemy.armor - (projectile.armorPierce || 0));
+      enemy.hp -= projectile.damage * (1 - armor);
+      if (enemy.hp <= 0) killEnemy(enemy);
+    }
+
+    function killEnemy(enemy) {
+      const index = state.enemies.indexOf(enemy);
+      if (index === -1) return;
+      state.enemies.splice(index, 1);
+      state.coins += enemy.reward;
+      floatText(enemy.x, enemy.y - 18, `+${enemy.reward}`, "#ffd25e");
+      pulse(enemy.x, enemy.y, enemy.color, 24);
+    }
+
+    function towerStats(type, level) {
+      const mult = [1, 1.45, 2.05][level - 1];
+      return {
+        range: type.range + (level - 1) * 18,
+        damage: type.damage * mult,
+        rate: Math.max(.28, type.rate * (1 - (level - 1) * .08)),
+        splash: type.splash ? type.splash + (level - 1) * 10 : 0,
+        slow: type.slow ? Math.max(.25, type.slow - (level - 1) * .05) : 0,
+        slowTime: type.slowTime ? type.slowTime + (level - 1) * .3 : 0,
+        chain: type.chain ? type.chain + level - 1 : 0,
+        armorPierce: type.armorPierce ? type.armorPierce + (level - 1) * .1 : 0
+      };
+    }
+
+    function upgradeCost(tower) {
+      const base = towerTypes.find(t => t.id === tower.type).cost;
+      return Math.round(base * (.72 + tower.level * .55));
+    }
+
+    function placeOrSelect(x, y) {
+      if (state.ended) return;
+      const cellX = Math.floor(x / grid.cell);
+      const cellY = Math.floor(y / grid.cell);
+      const existing = state.towers.find(t => t.cellX === cellX && t.cellY === cellY);
+      if (existing) {
+        selectedPlaced = existing;
+        updateHud();
+        return;
+      }
+      selectedPlaced = null;
+      const type = towerTypes.find(t => t.id === selectedTowerId);
+      if (!type) return;
+      if (state.coins < type.cost) return showToast("阳光不够");
+      if (!canPlace(cellX, cellY)) return showToast("这里不能种");
+      state.coins -= type.cost;
+      state.towers.push({
+        type: type.id,
+        cellX,
+        cellY,
+        x: cellX * grid.cell + grid.cell / 2,
+        y: cellY * grid.cell + grid.cell / 2,
+        cooldown: .12,
+        level: 1,
+        angle: 0
+      });
+      updateHud();
+    }
+
+    function canPlace(cellX, cellY) {
+      if (cellX < 0 || cellY < 0 || cellX >= grid.cols || cellY >= grid.rows) return false;
+      if (state.towers.some(t => t.cellX === cellX && t.cellY === cellY)) return false;
+      const cx = cellX * grid.cell + grid.cell / 2;
+      const cy = cellY * grid.cell + grid.cell / 2;
+      const path = levels[state.levelIndex].path;
+      for (let i = 0; i < path.length - 1; i++) {
+        if (distToSegment(cx, cy, path[i].x, path[i].y, path[i + 1].x, path[i + 1].y) < 48) return false;
+      }
+      return true;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function upgradeSelected() {
+      if (!selectedPlaced || selectedPlaced.level >= 3) return;
+      const cost = upgradeCost(selectedPlaced);
+      if (state.coins < cost) return showToast("阳光不够");
+      state.coins -= cost;
+      selectedPlaced.level += 1;
+      pulse(selectedPlaced.x, selectedPlaced.y, "#ffd25e", 42);
+      updateHud();
+    }
+
+    function sellSelected() {
+      if (!selectedPlaced) return;
+      const type = towerTypes.find(t => t.id === selectedPlaced.type);
+      const refund = Math.round(type.cost * (.55 + selectedPlaced.level * .1));
+      state.coins += refund;
+      state.towers = state.towers.filter(t => t !== selectedPlaced);
+      selectedPlaced = null;
+      showToast(`回收 ${refund} 阳光`);
+      updateHud();
+    }
+
+    function checkEnd() {
+      const level = levels[state.levelIndex];
+      if (!state.ended && state.waveIndex >= level.waves.length && !state.spawning && state.enemies.length === 0) win();
+      updateHud();
+    }
+
+    function win() {
+      state.ended = true;
+      const level = levels[state.levelIndex];
+      const stars = state.lives >= Math.ceil(level.lives * .75) ? 3 : state.lives >= Math.ceil(level.lives * .4) ? 2 : 1;
+      save.stars[level.id] = Math.max(save.stars[level.id] || 0, stars);
+      save.unlocked = Math.max(save.unlocked, Math.min(20, level.id + 1));
+      persist();
+      el.resultTitle.textContent = "通关成功";
+      el.resultText.textContent = level.id === 20 ? "你守住了最终田垄，所有关卡已经完成。" : "新的田垄已经开放，作物图鉴也会逐步解锁。";
+      el.resultStars.textContent = "★".repeat(stars);
+      el.resultLives.textContent = state.lives;
+      el.resultBonus.textContent = Math.floor(state.coins);
+      el.nextLevelBtn.disabled = level.id >= 20;
+      el.modal.classList.add("show");
+      renderSidebar();
+    }
+
+    function lose() {
+      state.ended = true;
+      el.resultTitle.textContent = "萝卜被吃光了";
+      el.resultText.textContent = "调整作物位置，优先在转角处布置减速和范围伤害。";
+      el.resultStars.textContent = "无";
+      el.resultLives.textContent = "0";
+      el.resultBonus.textContent = "0";
+      el.nextLevelBtn.disabled = true;
+      el.modal.classList.add("show");
+    }
+
+    function pulse(x, y, color, size) {
+      state.particles.push({ x, y, color, size, age: 0, life: .36, type: "pulse" });
+    }
+
+    function floatText(x, y, text, color) {
+      state.particles.push({ x, y, text, color, age: 0, life: .7, type: "text" });
+    }
+
+    function updateParticles(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        state.particles[i].age += dt;
+        if (state.particles[i].age >= state.particles[i].life) state.particles.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawTerrain();
+      drawPath();
+      drawPlacementPreview();
+      drawTowers();
+      drawEnemies();
+      drawProjectiles();
+      drawParticles();
+      drawCarrot();
+    }
+
+    function drawTerrain() {
+      const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      bg.addColorStop(0, "#6aa06b");
+      bg.addColorStop(.48, "#538c58");
+      bg.addColorStop(1, "#42794d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < grid.rows; y++) {
+        for (let x = 0; x < grid.cols; x++) {
+          ctx.fillStyle = (x + y) % 2 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.035)";
+          ctx.fillRect(x * grid.cell, y * grid.cell, grid.cell, grid.cell);
+        }
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= grid.cols; x++) line(x * grid.cell, 0, x * grid.cell, canvas.height);
+      for (let y = 0; y <= grid.rows; y++) line(0, y * grid.cell, canvas.width, y * grid.cell);
+
+      const levelSeed = levels[state.levelIndex].id * 37;
+      for (let i = 0; i < 34; i++) {
+        const fx = ((i * 173 + levelSeed * 11) % 930) + 15;
+        const fy = ((i * 97 + levelSeed * 19) % 610) + 15;
+        const cellX = Math.floor(fx / grid.cell);
+        const cellY = Math.floor(fy / grid.cell);
+        if (!canPlace(cellX, cellY)) continue;
+        ctx.fillStyle = i % 3 === 0 ? "rgba(255,210,94,.48)" : i % 3 === 1 ? "rgba(255,255,255,.42)" : "rgba(184,150,255,.38)";
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.2 + (i % 2), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(32,72,42,.32)";
+        ctx.lineWidth = 1;
+        line(fx, fy + 3, fx, fy + 8);
+      }
+    }
+
+    function drawPath() {
+      const path = levels[state.levelIndex].path;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(0,0,0,.22)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 4;
+      ctx.strokeStyle = "#7a5838";
+      ctx.lineWidth = 58;
+      drawPolyline(path);
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = "#c19b61";
+      ctx.lineWidth = 46;
+      drawPolyline(path);
+      ctx.strokeStyle = "rgba(255,232,160,.22)";
+      ctx.lineWidth = 34;
+      drawPolyline(path);
+      ctx.strokeStyle = "rgba(255,255,255,.16)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 16]);
+      drawPolyline(path);
+      ctx.setLineDash([]);
+    }
+
+    function drawPolyline(points) {
+      ctx.beginPath();
+      points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      ctx.stroke();
+    }
+
+    function drawPlacementPreview() {
+      const cellX = Math.floor(mouse.x / grid.cell);
+      const cellY = Math.floor(mouse.y / grid.cell);
+      if (cellX < 0 || cellY < 0 || cellX >= grid.cols || cellY >= grid.rows) return;
+      const x = cellX * grid.cell;
+      const y = cellY * grid.cell;
+      ctx.fillStyle = canPlace(cellX, cellY) ? "rgba(255,210,94,.22)" : "rgba(255,91,91,.18)";
+      ctx.fillRect(x + 3, y + 3, grid.cell - 6, grid.cell - 6);
+    }
+
+    function drawTowers() {
+      for (const t of state.towers) {
+        const type = towerTypes.find(tt => tt.id === t.type);
+        const selected = selectedPlaced === t;
+        if (selected) {
+          const stats = towerStats(type, t.level);
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, stats.range, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,.09)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,210,94,.55)";
+          ctx.stroke();
+        }
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle * .08);
+        ctx.fillStyle = "rgba(0,0,0,.22)";
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 23, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = type.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#22342d";
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "24px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(type.icon, 0, 0);
+        ctx.restore();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`Lv.${t.level}`, t.x, t.y + 36);
+      }
+    }
+
+    function drawEnemies() {
+      for (const e of state.enemies) {
+        ctx.fillStyle = "rgba(0,0,0,.25)";
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y + e.radius * .75, e.radius * 1.08, e.radius * .45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.75)";
+        ctx.beginPath();
+        ctx.arc(e.x - e.radius * .35, e.y - e.radius * .18, 3.2, 0, Math.PI * 2);
+        ctx.arc(e.x + e.radius * .35, e.y - e.radius * .18, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1c2020";
+        ctx.beginPath();
+        ctx.arc(e.x - e.radius * .35, e.y - e.radius * .18, 1.4, 0, Math.PI * 2);
+        ctx.arc(e.x + e.radius * .35, e.y - e.radius * .18, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        const w = e.radius * 2.2;
+        ctx.fillStyle = "rgba(0,0,0,.35)";
+        ctx.fillRect(e.x - w / 2, e.y - e.radius - 12, w, 5);
+        ctx.fillStyle = e.slow < 1 ? "#71c8ff" : "#6fe08d";
+        ctx.fillRect(e.x - w / 2, e.y - e.radius - 12, w * Math.max(0, e.hp / e.maxHp), 5);
+      }
+    }
+
+    function drawProjectiles() {
+      for (const p of state.projectiles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.from === "corn" ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawParticles() {
+      for (const p of state.particles) {
+        const t = p.age / p.life;
+        if (p.type === "pulse") {
+          ctx.globalAlpha = 1 - t;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (.5 + t), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.globalAlpha = 1 - t;
+          ctx.fillStyle = p.color;
+          ctx.font = "bold 16px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y - t * 24);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    function drawCarrot() {
+      const path = levels[state.levelIndex].path;
+      const end = path[path.length - 1];
+      ctx.save();
+      ctx.translate(end.x + 24, end.y - 18);
+      ctx.rotate(.25);
+      ctx.fillStyle = "#ff9a3d";
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.quadraticCurveTo(-18, -2, 0, -22);
+      ctx.quadraticCurveTo(18, -2, 0, 30);
+      ctx.fill();
+      ctx.fillStyle = "#55d36b";
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.ellipse(i * 9, -25, 6, 18, i * .45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function line(x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function showToast(text) {
+      el.toast.textContent = text;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1500);
+    }
+
+    function resizeCanvas() {
+      const wrap = canvas.parentElement.getBoundingClientRect();
+      const ratio = canvas.width / canvas.height;
+      const isMobile = window.matchMedia("(max-width: 620px)").matches;
+      const height = isMobile
+        ? Math.max(236, wrap.width / ratio)
+        : Math.max(420, Math.min(wrap.width / ratio, window.innerHeight - 150));
+      canvas.style.height = `${height}px`;
+    }
+
+    function canvasPoint(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - rect.left) * canvas.width / rect.width,
+        y: (evt.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+
+    canvas.addEventListener("pointermove", evt => {
+      mouse = canvasPoint(evt);
+    });
+
+    canvas.addEventListener("pointerdown", evt => {
+      const p = canvasPoint(evt);
+      mouse = p;
+      placeOrSelect(p.x, p.y);
+    });
+
+    el.startBtn.addEventListener("click", startWave);
+    el.mobileStartBtn.addEventListener("click", startWave);
+    el.speedBtn.addEventListener("click", () => {
+      state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
+      updateHud();
+    });
+    el.mobileSpeedBtn.addEventListener("click", () => {
+      state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
+      updateHud();
+    });
+    el.pauseBtn.addEventListener("click", () => {
+      state.running = !state.running;
+      updateHud();
+    });
+    el.mobilePauseBtn.addEventListener("click", () => {
+      state.running = !state.running;
+      updateHud();
+    });
+    el.restartBtn.addEventListener("click", () => newGame(state.levelIndex));
+    el.mobileRestartBtn.addEventListener("click", () => newGame(state.levelIndex));
+    el.upgradeBtn.addEventListener("click", upgradeSelected);
+    el.sellBtn.addEventListener("click", sellSelected);
+    el.closeModalBtn.addEventListener("click", () => el.modal.classList.remove("show"));
+    el.nextLevelBtn.addEventListener("click", () => newGame(Math.min(19, state.levelIndex + 1)));
+    window.addEventListener("resize", resizeCanvas);
+
+    function loop(now) {
+      const dt = Math.min(.05, (now - lastTime) / 1000);
+      lastTime = now;
+      tick(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    newGame(Math.min(save.unlocked - 1, 19));
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
